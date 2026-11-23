@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SheetsReportWriter } from '@/sheets/SheetsReportWriter';
 import type { ReportStore } from '@/storage/ReportStore';
 import type { TelegramService } from '@/telegram/TelegramService';
+import type { DayReport } from '@/types/DayReport';
 import type { ShiftReport } from '@/types/ShiftReport';
 
 import { ReportDeliveryService } from '@/report/ReportDeliveryService';
@@ -33,6 +34,29 @@ function build(writeShift: () => Promise<void>): { service: ReportDeliveryServic
   const sheet = { writeShift: vi.fn(writeShift) } as unknown as SheetsReportWriter;
   return { service: new ReportDeliveryService(telegram, store, sheet), sent, saved };
 }
+
+const DAY_REPORT: DayReport = { date: '2026-10-16', leads: 100, target: 40, facebook: 0, newBot: 0, orders: 10, rows: [], liveLeads: 0, liveOrders: 0, serviceRequests: 0 };
+
+function buildDay(): { service: ReportDeliveryService; written: number[] } {
+  const written: number[] = [];
+  const telegram = { sendToReportChat: vi.fn(() => Promise.resolve(7)) } as unknown as TelegramService;
+  const store = { saveDay: vi.fn(() => Promise.resolve()) } as unknown as ReportStore;
+  const sheet = {
+    writeDay: vi.fn(async (report: DayReport) => {
+      await new Promise((resolve) => setTimeout(resolve, report.liveOrders === 0 ? 20 : 1));
+      written.push(report.liveOrders);
+    }),
+  } as unknown as SheetsReportWriter;
+  return { service: new ReportDeliveryService(telegram, store, sheet), written };
+}
+
+describe('ReportDeliveryService day rows', () => {
+  it('writes the table one report after another, in the order they were delivered', async () => {
+    const { service, written } = buildDay();
+    await Promise.all([service.deliverDay(DAY_REPORT), service.deliverDay({ ...DAY_REPORT, liveOrders: 3 })]);
+    expect(written).toEqual([0, 3]);
+  });
+});
 
 describe('ReportDeliveryService', () => {
   it('sends the report, keeps a copy and writes the table row', async () => {

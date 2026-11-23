@@ -59,6 +59,12 @@ export function kyivDayBefore(date: string): string {
   return shiftDate(date, -1);
 }
 
+/** Whether the given YYYY-MM-DD date is a Saturday or a Sunday. */
+export function isWeekend(date: string): boolean {
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return weekday === 0 || weekday === 6;
+}
+
 /** Returns yesterday's date in Kyiv as YYYY-MM-DD. */
 export function kyivYesterday(): string {
   return kyivDayBefore(kyivToday());

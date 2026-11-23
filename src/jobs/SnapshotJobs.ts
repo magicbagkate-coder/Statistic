@@ -21,8 +21,8 @@ export class SnapshotJobs {
     private readonly telegram: TelegramService,
   ) {}
 
-  /** 16:00 Kyiv: the first shift ends and its window closes. */
-  @Cron('0 16 * * *', { timeZone: KYIV_ZONE })
+  /** 16:05 Kyiv: the first shift window closed at 16:00; the leads are counted five minutes later, so managers can finish their last chats. */
+  @Cron('5 16 * * *', { timeZone: KYIV_ZONE })
   snapshotFirstShift(): Promise<void> {
     return this.takeShiftSnapshot({ date: kyivToday(), shift: 1 });
   }

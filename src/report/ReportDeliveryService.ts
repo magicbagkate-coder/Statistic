@@ -15,6 +15,7 @@ import { TelegramService } from '@/telegram/TelegramService';
 @Injectable()
 export class ReportDeliveryService {
   private readonly logger = new Logger(ReportDeliveryService.name);
+  private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly telegram: TelegramService,
@@ -38,11 +39,6 @@ export class ReportDeliveryService {
     await this.writeToSheet({ write: () => this.sheet.writeDay(report), date: report.date });
   }
 
-  /** Adds only the whole-day row to the table (no Telegram message): used when the day report waits for the live stream count. */
-  writeDayRow(report: DayReport): Promise<void> {
-    return this.writeToSheet({ write: () => this.sheet.writeDay(report), date: report.date });
-  }
-
   async notifyFailure(request: { batch: OrderBatch; reason: string }): Promise<void> {
     const { batch, reason } = request;
     const title = `${REPORT_TEXTS.reportFailure} ${batch.shift} · ${formatDate(batch.date)}`;
@@ -54,13 +50,23 @@ export class ReportDeliveryService {
     await this.telegram.sendToReportChat(`${title}\n${REPORT_TEXTS.reason}: ${request.reason}`);
   }
 
-  /** A failed table write never blocks the report: it is logged and the reports group is warned. */
+  /**
+   * Table writes go one after another, so two reports delivered at the same moment never write the table at the same time.
+   * A failed table write never blocks the report: it is logged and the reports group is warned.
+   */
   private async writeToSheet(request: { write: () => Promise<void>; date: string }): Promise<void> {
+    const turn = this.runAfter({ previous: this.writeQueue, write: request.write });
+    this.writeQueue = turn.catch(() => undefined);
     try {
-      await request.write();
+      await turn;
     } catch (error) {
       this.logger.error(`Table write failed for ${request.date}: ${describeError(error)}`);
       await this.telegram.sendToReportChat(`${REPORT_TEXTS.sheetFailure} · ${formatDate(request.date)}\n${REPORT_TEXTS.reason}: ${describeError(error)}`);
     }
+  }
+
+  private async runAfter(request: { previous: Promise<void>; write: () => Promise<void> }): Promise<void> {
+    await request.previous;
+    await request.write();
   }
 }

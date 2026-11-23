@@ -6,7 +6,7 @@ import type { OrderBatch } from '@/types/OrderBatch';
 import type { ShiftReport } from '@/types/ShiftReport';
 import type { WrittenCounts } from '@/types/WrittenCounts';
 
-import { kyivDayAfter, kyivLocalToIso } from '@/common/kyivTime';
+import { isWeekend, kyivDayAfter, kyivLocalToIso } from '@/common/kyivTime';
 import { batchOrderIds } from '@/orders/batchOrderIds';
 import { addTiktokToRows } from '@/report/addTiktokToRows';
 import { buildDayReport } from '@/report/buildDayReport';
@@ -17,8 +17,8 @@ import { SitniksService } from '@/sitniks/SitniksService';
 import { SnapshotStore } from '@/snapshots/SnapshotStore';
 import { ReportStore } from '@/storage/ReportStore';
 
-/** Kyiv time of the next day after which the day report goes out even without the live stream count (then zero orders). */
-export const DAY_REPORT_DEADLINE = '02:00:00';
+/** Kyiv time of the next day after which the day report goes out, and the day row is written to the table, even without the live stream count (then zero orders). */
+export const DAY_REPORT_DEADLINE = '03:00:00';
 
 /** How long a finished message may wait for what its report needs before the report is given up. */
 export const SNAPSHOT_WAIT_LIMIT_MS = 3 * 60 * 60 * 1000;
@@ -84,9 +84,8 @@ export class ReportService {
   }
 
   /**
-   * The whole-day numbers for the table, which does not wait for the service manager: ready as soon as the day snapshot
-   * and both shift reports exist, with zero live stream orders and the TikTok and exchange orders written so far (nothing written means none). Undefined once the day report has been sent: it wrote
-   * the row with the real live stream orders, and this version must not overwrite it.
+   * The whole-day numbers with zero live stream orders and the TikTok and exchange orders written so far (nothing written means none),
+   * ready as soon as the day snapshot and both shift reports exist. Undefined once the day report has been sent.
    */
   async prepareDayTableReport(date: string, written: WrittenCounts = NOTHING_WRITTEN): Promise<DayReport | undefined> {
     if (await this.reportStore.existsDay(date)) return undefined;
@@ -99,12 +98,13 @@ export class ReportService {
 
   /**
    * The day report with zero live stream orders, for when the service manager wrote nothing by the deadline.
+   * On Saturday and Sunday there is no live stream, so there is no deadline: the report goes out right after the second shift report.
    * Undefined before the deadline, when the report was already sent, or while its numbers are not ready.
    */
   async prepareDefaultDayReport(request: { date: string; now: number; written?: WrittenCounts }): Promise<DayReport | undefined> {
     const { date, now, written } = request;
     const deadline = Date.parse(kyivLocalToIso(kyivDayAfter(date), DAY_REPORT_DEADLINE));
-    if (now < deadline || (await this.reportStore.existsDay(date))) return undefined;
+    if ((now < deadline && !isWeekend(date)) || (await this.reportStore.existsDay(date))) return undefined;
     return this.prepareDayTableReport(date, written);
   }
 

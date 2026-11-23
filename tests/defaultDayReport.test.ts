@@ -26,8 +26,8 @@ function build(request: { existsDay: boolean }): ReportService {
   return new ReportService({} as SitniksService, snapshots, store);
 }
 
-const BEFORE_DEADLINE = Date.parse('2026-10-18T22:30:00Z');
-const AFTER_DEADLINE = Date.parse('2026-10-18T23:30:00Z');
+const BEFORE_DEADLINE = Date.parse('2026-10-18T23:30:00Z');
+const AFTER_DEADLINE = Date.parse('2026-10-19T00:30:00Z');
 
 describe('prepareDayTableReport', () => {
   it('builds the table numbers while the day report has not been sent', async () => {
@@ -47,13 +47,24 @@ describe('prepareDefaultDayReport with the exchange and TikTok orders written', 
 });
 
 describe('prepareDefaultDayReport', () => {
-  it('waits for the live stream message until 02:00 Kyiv time of the next day', async () => {
-    expect(await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-18', now: BEFORE_DEADLINE })).toBeUndefined();
+  it('waits for the live stream message until 03:00 Kyiv time of the next day', async () => {
+    expect(await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-19', now: Date.parse('2026-10-19T23:30:00Z') })).toBeUndefined();
   });
 
   it('builds the day report with zero live stream orders after the deadline, with the plan', async () => {
     const report = await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-18', now: AFTER_DEADLINE });
     expect(report).toMatchObject({ orders: 35, liveOrders: 0, liveLeads: 4, liveConversion: 0, plan: { orders: 10, conversion: 20 } });
+  });
+
+  it('does not wait for the deadline on Saturday and Sunday, when there is no live stream', async () => {
+    const saturday = await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-17', now: Date.parse('2026-10-17T21:30:00Z') });
+    const sunday = await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-18', now: BEFORE_DEADLINE });
+    expect(saturday).toMatchObject({ orders: 35, liveOrders: 0 });
+    expect(sunday).toMatchObject({ orders: 35, liveOrders: 0 });
+  });
+
+  it('still waits for the deadline on Friday', async () => {
+    expect(await build({ existsDay: false }).prepareDefaultDayReport({ date: '2026-10-16', now: Date.parse('2026-10-16T21:30:00Z') })).toBeUndefined();
   });
 
   it('does nothing when the day report has already been sent', async () => {

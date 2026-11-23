@@ -10,8 +10,8 @@ import { DayRowStore } from '@/storage/DayRowStore';
 const CHECK_INTERVAL_MS = 60_000;
 
 /**
- * Writes the "День" row of the table as soon as the day snapshot and both shift reports exist, whatever the live stream count.
- * When the service manager has written nothing by the deadline, sends the day report with zero live stream orders.
+ * When the service manager has written no live stream count by the deadline (03:00 Kyiv of the next day), sends the day report with zero live stream orders;
+ * the day row of the table is written with it. A day report that comes earlier with the live stream count writes the row itself.
  */
 @Injectable()
 export class DayRowJobs {
@@ -38,20 +38,10 @@ export class DayRowJobs {
   }
 
   private async writeDayRow(date: string): Promise<void> {
-    await this.writeTableRow(date);
     const written = await this.dayRows.writtenCounts(date);
     const fallback = await this.reports.prepareDefaultDayReport({ date, now: Date.now(), written });
     if (!fallback) return;
     await this.delivery.deliverDay(fallback);
     this.logger.log(`Day report sent for ${date} without a live stream count: zero live stream orders`);
-  }
-
-  private async writeTableRow(date: string): Promise<void> {
-    if (await this.dayRows.has(date)) return;
-    const report = await this.reports.prepareDayTableReport(date, await this.dayRows.writtenCounts(date));
-    if (!report) return;
-    await this.dayRows.add(date);
-    await this.delivery.writeDayRow(report);
-    this.logger.log(`Day row written to the table for ${date}`);
   }
 }

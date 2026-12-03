@@ -4,8 +4,10 @@ import type { Chat } from '@/types/Chat';
 import type { LeadCounts } from '@/types/LeadCounts';
 import type { ShiftManagers } from '@/types/ShiftManagers';
 import type { ShiftNumber } from '@/types/ShiftNumber';
+import type { StaffTagCount } from '@/types/StaffTagCount';
 
 import { describeError } from '@/common/describeError';
+import { countStaffTags } from '@/leads/countStaffTags';
 import { LeadsService } from '@/leads/LeadsService';
 import { mergeSecondShift } from '@/leads/mergeSecondShift';
 import { shiftWindow } from '@/leads/shiftWindow';
@@ -40,6 +42,23 @@ export class ShiftLeadsService {
     if (shift === 1) return direct;
     const bothShifts = this.leads.countLeads(chats, [...new Set([...first.names, ...managers.names])]);
     return mergeSecondShift({ direct, bothShifts });
+  }
+
+  /**
+   * The chats of the shift by the tags of the leader and the senior managers, with the senior managers the schedule puts on the shift.
+   * An unreadable schedule leaves no seniors; the shift is still counted.
+   */
+  async countStaff(request: { chats: Chat[]; date: string; shift: ShiftNumber }): Promise<{ staff: StaffTagCount[]; seniors: string[] }> {
+    const { chats, date, shift } = request;
+    return { staff: countStaffTags(chats), seniors: await this.lookupSeniors({ date, shift }) };
+  }
+
+  private async lookupSeniors(request: { date: string; shift: ShiftNumber }): Promise<string[]> {
+    try {
+      return await this.schedule.findSeniors(request);
+    } catch {
+      return [];
+    }
   }
 
   private async lookupManagers(request: { date: string; shift: ShiftNumber }): Promise<ShiftManagers> {

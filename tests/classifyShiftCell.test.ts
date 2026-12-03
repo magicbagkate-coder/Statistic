@@ -45,4 +45,9 @@ describe('ScheduleService.findShiftManagers', () => {
     expect(await schedule.findShiftManagers({ date: '2026-11-07', shift: 1 })).toEqual({ names: ['Эля Григорян'], problems: [] });
     expect(await schedule.findShiftManagers({ date: '2026-11-07', shift: 2 })).toEqual({ names: ['Эля Григорян', 'Ганна Кірієнко'], problems: [] });
   });
+
+  it('lists the senior managers of the shift by their first names', async () => {
+    expect(await schedule.findSeniors({ date: '2026-11-07', shift: 1 })).toEqual([]);
+    expect(await schedule.findSeniors({ date: '2026-11-07', shift: 2 })).toEqual(['Аня']);
+  });
 });

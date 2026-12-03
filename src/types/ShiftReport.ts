@@ -1,6 +1,7 @@
 import type { PlanValues } from '@/types/PlanValues';
 import type { ReportRow } from '@/types/ReportRow';
 import type { ShiftNumber } from '@/types/ShiftNumber';
+import type { StaffLine } from '@/types/StaffLine';
 
 export type ShiftReport = {
   date: string;
@@ -16,4 +17,6 @@ export type ShiftReport = {
   plan?: PlanValues;
   rows: ReportRow[];
   missingOrders: number[];
+  /** The leader and the senior managers of the shift with the chats they took into work and made into orders; shown below the report, not in the table. */
+  staff?: StaffLine[];
 };

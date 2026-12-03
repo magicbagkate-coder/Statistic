@@ -4,6 +4,7 @@ import { formatAwaitingPayment } from '@/report/formatAwaitingPayment';
 import { formatPercent } from '@/report/formatPercent';
 import { formatPlanLines } from '@/report/formatPlanLines';
 import { formatSourceRow } from '@/report/formatSourceRow';
+import { formatStaffLines } from '@/report/formatStaffLines';
 import { REPORT_TEXTS } from '@/report/reportTexts';
 
 /** Turns YYYY-MM-DD into DD.MM.YYYY. */
@@ -29,6 +30,7 @@ export function formatReport(report: ShiftReport): string {
     '',
     REPORT_TEXTS.bySource,
     ...report.rows.map(formatSourceRow),
+    ...formatStaffLines(report.staff),
   ];
   if (report.missingOrders.length > 0) lines.push('', `${REPORT_TEXTS.missingOrders}: ${report.missingOrders.join(', ')}`);
   return lines.join('\n');

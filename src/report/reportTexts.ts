@@ -38,5 +38,9 @@ export const REPORT_TEXTS = {
   snapshotFailure: 'Не удалось зафиксировать лиды за смену',
   managersFallback: 'Лиды посчитаны по всем менеджерам, у которых были чаты: график не сошёлся с таблицей managers. Смена',
   managersFallbackHint: 'Лиды смены уже зафиксированы. Поправьте вкладку managers или график, чтобы следующие смены считались по графику.',
+  staffLeader: 'Руководитель',
+  staffSenior: 'Старший',
+  staffTaken: 'в работе',
+  staffOrders: 'заказов',
   reason: 'Причина',
 } as const;

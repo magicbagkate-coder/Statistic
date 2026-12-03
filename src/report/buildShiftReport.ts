@@ -8,6 +8,7 @@ import { batchOrderIds } from '@/orders/batchOrderIds';
 import { batchUnnumbered } from '@/orders/batchUnnumbered';
 import { findChannelLabel } from '@/orders/findChannelLabel';
 import { buildSourceRows } from '@/report/buildSourceRows';
+import { buildStaffLines } from '@/report/buildStaffLines';
 import { conversionPercent } from '@/report/conversionPercent';
 
 function countOrdersBySource(sources: string[]): Map<string, number> {
@@ -38,5 +39,6 @@ export function buildShiftReport(input: { batch: OrderBatch; leads: LeadCounts; 
     plan,
     rows: buildSourceRows(leads, countOrdersBySource(sources)),
     missingOrders: batchOrderIds(batch).filter((id) => !foundIds.has(id)),
+    staff: buildStaffLines({ leader: batch.leader, leads }),
   };
 }

@@ -17,7 +17,7 @@ export class ShiftSnapshotService {
   async collectShift(request: { date: string; shift: ShiftNumber; save: boolean }): Promise<LeadCounts> {
     const { date, shift, save } = request;
     const chats = await this.shiftLeads.fetchShiftChats({ date, shift });
-    const counts = await this.shiftLeads.countShift({ chats, date, shift });
+    const counts = { ...(await this.shiftLeads.countShift({ chats, date, shift })), ...(await this.shiftLeads.countStaff({ chats, date, shift })) };
     if (save) await this.store.save({ date, shift, counts });
     return counts;
   }

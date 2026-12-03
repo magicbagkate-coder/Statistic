@@ -6,4 +6,5 @@ export type Chat = {
   assignedManagerId?: number;
   assignedManagerName?: string;
   lastMessageCreatedAt: string;
+  tags?: string[];
 };

@@ -42,5 +42,6 @@ export const REPORT_TEXTS = {
   staffSenior: 'Старший',
   staffTaken: 'в работе',
   staffOrders: 'заказов',
+  untaggedOrders: 'Заказов без тега «Заказ …»',
   reason: 'Причина',
 } as const;

@@ -19,4 +19,6 @@ export type ShiftReport = {
   missingOrders: number[];
   /** The leader and the senior managers of the shift with the chats they took into work and made into orders; shown below the report, not in the table. */
   staff?: StaffLine[];
+  /** How many orders of the list have no "Заказ …" tag on their chat, so nobody is credited with them; absent in reports made before the tags were read. */
+  untaggedOrders?: number;
 };

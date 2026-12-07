@@ -3,10 +3,12 @@ import { Injectable } from '@nestjs/common';
 import type { DayReport } from '@/types/DayReport';
 import type { LiveOrders } from '@/types/LiveOrders';
 import type { OrderBatch } from '@/types/OrderBatch';
+import type { OrderInfo } from '@/types/OrderInfo';
 import type { ShiftReport } from '@/types/ShiftReport';
 import type { WrittenCounts } from '@/types/WrittenCounts';
 
 import { isWeekend, kyivDayAfter, kyivLocalToIso } from '@/common/kyivTime';
+import { countOrderOwners, countUntaggedOrders } from '@/leads/countOrderOwners';
 import { batchOrderIds } from '@/orders/batchOrderIds';
 import { addTiktokToRows } from '@/report/addTiktokToRows';
 import { buildDayReport } from '@/report/buildDayReport';
@@ -43,7 +45,18 @@ export class ReportService {
     if (!leads && now - batch.lastMessageAt < SNAPSHOT_WAIT_LIMIT_MS) return undefined;
     if (!leads) throw new Error(`No lead snapshot for ${batch.date}, shift ${batch.shift}`);
     const orders = await this.sitniks.fetchOrders(batchOrderIds(batch));
-    return buildShiftReport({ batch, leads, orders, plan: computePlan(leads.target) });
+    const orderTags = await this.readOrderTags(orders);
+    const owners = countOrderOwners(orderTags);
+    return buildShiftReport({ batch, leads, orders, plan: computePlan(leads.target), owners, untaggedOrders: countUntaggedOrders(orderTags) });
+  }
+
+  /**
+   * The tags of the chat each order of the list is attached to, one item per order: they say who made the order. The orders of the list are
+   * the orders of the shift, so nothing from other days is counted.
+   */
+  private async readOrderTags(orders: OrderInfo[]): Promise<string[][]> {
+    const tags = await this.sitniks.fetchChatTags(orders.flatMap((order) => (order.chatId ? [order.chatId] : [])));
+    return orders.map((order) => tags.get(order.chatId ?? '') ?? []);
   }
 
   /**

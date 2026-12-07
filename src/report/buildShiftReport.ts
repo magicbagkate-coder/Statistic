@@ -1,6 +1,7 @@
 import type { LeadCounts } from '@/types/LeadCounts';
 import type { OrderBatch } from '@/types/OrderBatch';
 import type { OrderInfo } from '@/types/OrderInfo';
+import type { OrderOwnerCount } from '@/types/OrderOwnerCount';
 import type { PlanValues } from '@/types/PlanValues';
 import type { ShiftReport } from '@/types/ShiftReport';
 
@@ -21,8 +22,15 @@ function countOrdersBySource(sources: string[]): Map<string, number> {
  * Combines the lead snapshot with the orders of the batch: totals, per-source rows and conversion = orders / target leads.
  * Orders listed without a number yet count as orders of the source the manager named.
  */
-export function buildShiftReport(input: { batch: OrderBatch; leads: LeadCounts; orders: OrderInfo[]; plan?: PlanValues }): ShiftReport {
-  const { batch, leads, orders, plan } = input;
+export function buildShiftReport(input: {
+  batch: OrderBatch;
+  leads: LeadCounts;
+  orders: OrderInfo[];
+  plan?: PlanValues;
+  owners?: OrderOwnerCount[];
+  untaggedOrders?: number;
+}): ShiftReport {
+  const { batch, leads, orders, plan, owners = [], untaggedOrders } = input;
   const foundIds = new Set(orders.map((order) => order.id));
   const sources = [...orders.map((order) => findChannelLabel(order.channel)), ...batchUnnumbered(batch)];
   return {
@@ -39,6 +47,7 @@ export function buildShiftReport(input: { batch: OrderBatch; leads: LeadCounts; 
     plan,
     rows: buildSourceRows(leads, countOrdersBySource(sources)),
     missingOrders: batchOrderIds(batch).filter((id) => !foundIds.has(id)),
-    staff: buildStaffLines({ leader: batch.leader, leads }),
+    staff: buildStaffLines({ leader: batch.leader, leads, owners }),
+    untaggedOrders,
   };
 }

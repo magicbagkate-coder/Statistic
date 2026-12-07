@@ -30,7 +30,7 @@ export function formatReport(report: ShiftReport): string {
     '',
     REPORT_TEXTS.bySource,
     ...report.rows.map(formatSourceRow),
-    ...formatStaffLines(report.staff),
+    ...formatStaffLines({ lines: report.staff, untagged: report.untaggedOrders }),
   ];
   if (report.missingOrders.length > 0) lines.push('', `${REPORT_TEXTS.missingOrders}: ${report.missingOrders.join(', ')}`);
   return lines.join('\n');

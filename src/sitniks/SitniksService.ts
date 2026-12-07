@@ -6,6 +6,7 @@ import type { TimeRange } from '@/types/TimeRange';
 
 import { waitMillis } from '@/common/waitMillis';
 import { AppConfigService } from '@/config/AppConfigService';
+import { parseChatBody } from '@/sitniks/parseChatBody';
 import { parseChatPage } from '@/sitniks/parseChatPage';
 import { parseOrderPage } from '@/sitniks/parseOrderPage';
 import {
@@ -42,6 +43,25 @@ export class SitniksService {
       await waitMillis(ORDER_PAGE_PAUSE_MS);
     }
     return found;
+  }
+
+  /** Reads the tags of the chats by their ids, one request each. A chat that cannot be read is left out of the result. */
+  async fetchChatTags(chatIds: string[]): Promise<Map<string, string[]>> {
+    const tags = new Map<string, string[]>();
+    for (const chatId of new Set(chatIds)) {
+      const chat = await this.readChat(chatId);
+      if (chat) tags.set(chatId, chat.tags ?? []);
+      await waitMillis(ORDER_PAGE_PAUSE_MS);
+    }
+    return tags;
+  }
+
+  private async readChat(chatId: string): Promise<Chat | undefined> {
+    try {
+      return parseChatBody(await this.getJson({ path: `/chats/${chatId}`, attempt: 0 }));
+    } catch {
+      return undefined;
+    }
   }
 
   private async getJson(request: { path: string; attempt: number }): Promise<unknown> {

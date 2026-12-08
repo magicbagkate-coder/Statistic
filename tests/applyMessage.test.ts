@@ -40,6 +40,19 @@ describe('applyMessage', () => {
     expect(second.batches).toHaveLength(2);
   });
 
+  it('takes a list sent again with another date as the correction of the first one and drops the first batch', () => {
+    const wrong = applyMessage(EMPTY, { caption: { ...CAPTION, date: '2026-10-15', shift: 2 }, orderIds: [8800456, 8800748] }, meta(1, 1000));
+    const fixed = applyMessage(wrong, { caption: { ...CAPTION, shift: 2 }, orderIds: [8800456, 8800748] }, meta(2, 2000));
+    expect(fixed.batches).toHaveLength(1);
+    expect(fixed.batches[0]).toMatchObject({ date: '2026-10-14', shift: 2 });
+  });
+
+  it('keeps another batch whose orders the new list does not repeat', () => {
+    const first = applyMessage(EMPTY, { caption: CAPTION, orderIds: [8800456] }, meta(1, 1000));
+    const second = applyMessage(first, { caption: { ...CAPTION, shift: 2 }, orderIds: [8800999, 8801000] }, meta(2, 2000));
+    expect(second.batches).toHaveLength(2);
+  });
+
   it('replaces the contribution of an edited message instead of adding to it', () => {
     const original = applyMessage(EMPTY, { caption: CAPTION, orderIds: [8800456] }, meta(1, 1000));
     const edited = applyMessage(original, { caption: CAPTION, orderIds: [8800456, 8800748] }, meta(1, 5000, true));

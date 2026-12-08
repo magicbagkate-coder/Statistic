@@ -5,6 +5,7 @@ import type { OrderCaption } from '@/types/OrderCaption';
 import type { OrderPart } from '@/types/OrderPart';
 import type { ParsedMessage } from '@/types/ParsedMessage';
 
+import { batchOrderIds } from '@/orders/batchOrderIds';
 import { countListedOrders } from '@/orders/countListedOrders';
 
 function uniqueIds(ids: number[]): number[] {
@@ -38,9 +39,31 @@ function openOrJoinBatch(state: AgentState, request: { caption: OrderCaption; pa
   return { ...state, batches: [...state.batches.filter((batch) => batch !== existing), joined] };
 }
 
+function hasOtherCaption(batch: OrderBatch, caption: OrderCaption): boolean {
+  return batch.date !== caption.date || batch.shift !== caption.shift;
+}
+
+function isContainedIn(batch: OrderBatch, part: OrderPart): boolean {
+  const ids = batchOrderIds(batch);
+  return ids.length > 0 && ids.every((id) => part.orderIds.includes(id));
+}
+
+/**
+ * A list sent again under another date or shift is the correction of a caption with a typo: it replaces the still open batch
+ * whose orders it repeats, so the wrong batch never waits for a snapshot that will not come and ends in an error.
+ */
+function dropSupersededBatches(state: AgentState, request: { caption: OrderCaption; part: OrderPart }): AgentState {
+  const { caption, part } = request;
+  const isSuperseded = (batch: OrderBatch): boolean => hasOtherCaption(batch, caption) && isContainedIn(batch, part);
+  return { ...state, batches: state.batches.filter((batch) => !isSuperseded(batch)) };
+}
+
 function addPart(state: AgentState, parsed: ParsedMessage, meta: MessageMeta): AgentState {
   const part = toPart(parsed, meta);
-  if (parsed.caption) return openOrJoinBatch(state, { caption: parsed.caption, part, sentAt: meta.sentAt });
+  if (parsed.caption) {
+    const cleaned = dropSupersededBatches(state, { caption: parsed.caption, part });
+    return openOrJoinBatch(cleaned, { caption: parsed.caption, part, sentAt: meta.sentAt });
+  }
   const latest = state.batches.at(-1);
   if (!latest || countListedOrders(part) === 0) return state;
   const updated = { ...latest, parts: [...latest.parts, part], lastMessageAt: meta.sentAt };

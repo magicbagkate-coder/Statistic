@@ -36,6 +36,22 @@ export class SheetsClient {
     return { title: String(sheet.properties.title), sheetId: Number(sheet.properties.sheetId) };
   }
 
+  /** The sheet with this title; it is added to the spreadsheet when there is none yet (then `created` is true). */
+  async findOrAddSheet(title: string): Promise<{ title: string; sheetId: number; created: boolean }> {
+    const response = await this.client().spreadsheets.get({ spreadsheetId: this.spreadsheetId(), fields: 'sheets.properties(title,sheetId)' });
+    const existing = (response.data.sheets ?? []).find((sheet) => sheet.properties?.title === title);
+    if (existing) return { title, sheetId: Number(existing.properties?.sheetId), created: false };
+    return { title, sheetId: await this.addSheet(title), created: true };
+  }
+
+  private async addSheet(title: string): Promise<number> {
+    const added = await this.client().spreadsheets.batchUpdate({
+      spreadsheetId: this.spreadsheetId(),
+      requestBody: { requests: [{ addSheet: { properties: { title } } }] },
+    });
+    return Number(added.data.replies?.[0]?.addSheet?.properties?.sheetId);
+  }
+
   /** Reads raw values (dates come back as numbers); trailing empty rows are not returned. */
   async readValues(range: string): Promise<(string | number)[][]> {
     const response = await this.client().spreadsheets.values.get({

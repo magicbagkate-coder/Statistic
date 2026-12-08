@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { DayReport } from '@/types/DayReport';
+import type { ListedOrder } from '@/types/ListedOrder';
 import type { LiveOrders } from '@/types/LiveOrders';
 import type { OrderBatch } from '@/types/OrderBatch';
 import type { OrderInfo } from '@/types/OrderInfo';
@@ -12,9 +13,11 @@ import { countOrderOwners, countUntaggedOrders } from '@/leads/countOrderOwners'
 import { batchOrderIds } from '@/orders/batchOrderIds';
 import { addTiktokToRows } from '@/report/addTiktokToRows';
 import { buildDayReport } from '@/report/buildDayReport';
+import { buildListedOrders } from '@/report/buildListedOrders';
 import { buildShiftReport } from '@/report/buildShiftReport';
 import { computeDayPlan } from '@/report/computeDayPlan';
 import { computePlan } from '@/report/computePlan';
+import { REPORT_TEXTS } from '@/report/reportTexts';
 import { SitniksService } from '@/sitniks/SitniksService';
 import { SnapshotStore } from '@/snapshots/SnapshotStore';
 import { ReportStore } from '@/storage/ReportStore';
@@ -59,6 +62,14 @@ export class ReportService {
     return orders.map((order) => tags.get(order.chatId ?? '') ?? []);
   }
 
+  /** The live stream orders the service manager listed by number, with their sources; each says "Прямой эфир" in the SMM column of the orders tab. */
+  private async listLiveOrders(entry: LiveOrders): Promise<ListedOrder[]> {
+    const orderIds = entry.orderIds ?? [];
+    if (orderIds.length === 0) return [];
+    const orders = await this.sitniks.fetchOrders(orderIds);
+    return buildListedOrders({ orderIds, orders, smm: REPORT_TEXTS.liveSmm });
+  }
+
   /**
    * Builds the whole-day report once the day snapshot and both shift reports exist (the orders are their sum);
    * the plan is the sum of the two shifts' plans. Returns undefined while something is still missing;
@@ -69,7 +80,8 @@ export class ReportService {
     const counts = await this.snapshots.loadDay(entry.date);
     const shiftReports = await this.loadShiftReports(entry.date);
     if (counts && shiftReports.length === 2) {
-      return buildDayReport({ entry, counts, shiftReports, ...extras, plan: computeDayPlan({ shiftReports, target: counts.day.target }) });
+      const listedOrders = await this.listLiveOrders(entry);
+      return buildDayReport({ entry, counts, shiftReports, ...extras, plan: computeDayPlan({ shiftReports, target: counts.day.target }), listedOrders });
     }
     if (now - entry.lastMessageAt < SNAPSHOT_WAIT_LIMIT_MS) return undefined;
     throw new Error(`Cannot build the day report for ${entry.date}: ${counts ? '' : 'no day snapshot, '}${shiftReports.length} of 2 shift reports`);

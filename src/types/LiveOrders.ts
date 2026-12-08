@@ -3,4 +3,6 @@ export type LiveOrders = {
   count: number;
   messageId: number;
   lastMessageAt: number;
+  /** The order numbers the message listed under the count; absent when it listed none. */
+  orderIds?: number[];
 };

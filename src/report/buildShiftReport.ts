@@ -8,6 +8,7 @@ import type { ShiftReport } from '@/types/ShiftReport';
 import { batchOrderIds } from '@/orders/batchOrderIds';
 import { batchUnnumbered } from '@/orders/batchUnnumbered';
 import { findChannelLabel } from '@/orders/findChannelLabel';
+import { buildListedOrders } from '@/report/buildListedOrders';
 import { buildSourceRows } from '@/report/buildSourceRows';
 import { buildStaffLines } from '@/report/buildStaffLines';
 import { conversionPercent } from '@/report/conversionPercent';
@@ -49,5 +50,6 @@ export function buildShiftReport(input: {
     missingOrders: batchOrderIds(batch).filter((id) => !foundIds.has(id)),
     staff: buildStaffLines({ leader: batch.leader, leads, owners }),
     untaggedOrders,
+    listedOrders: buildListedOrders({ orderIds: batchOrderIds(batch), orders }),
   };
 }

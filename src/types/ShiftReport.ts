@@ -1,3 +1,4 @@
+import type { ListedOrder } from '@/types/ListedOrder';
 import type { PlanValues } from '@/types/PlanValues';
 import type { ReportRow } from '@/types/ReportRow';
 import type { ShiftNumber } from '@/types/ShiftNumber';
@@ -21,4 +22,6 @@ export type ShiftReport = {
   staff?: StaffLine[];
   /** How many orders of the list have no "Заказ …" tag on their chat, so nobody is credited with them; absent in reports made before the tags were read. */
   untaggedOrders?: number;
+  /** The numbered orders of the list with their sources, for the orders tab of the table; absent in reports made before that tab existed. */
+  listedOrders?: ListedOrder[];
 };

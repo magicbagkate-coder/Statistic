@@ -105,7 +105,8 @@ export class OrderIntakeService {
     });
     const apply = (current: AgentState, item: (typeof found)[number]): AgentState => {
       const date = resolveWorkingDate(item.parsed.date, message.sentAt);
-      return item.kind.apply(current, { date, count: item.parsed.count, messageId: message.messageId, lastMessageAt: message.sentAt });
+      const entry = { date, count: item.parsed.count, messageId: message.messageId, lastMessageAt: message.sentAt, orderIds: item.parsed.orderIds };
+      return item.kind.apply(current, entry);
     };
     return { state: found.reduce(apply, forgetMessageCounts(state, message.messageId)), found: found.length > 0 };
   }

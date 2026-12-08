@@ -14,6 +14,7 @@ import { ReportDeliveryService } from '@/report/ReportDeliveryService';
 import { ReportService } from '@/report/ReportService';
 import { ScheduleService } from '@/schedule/ScheduleService';
 import { SheetsClient } from '@/sheets/SheetsClient';
+import { OrdersTabWriter } from '@/sheets/OrdersTabWriter';
 import { SheetsReportWriter } from '@/sheets/SheetsReportWriter';
 import { SitniksService } from '@/sitniks/SitniksService';
 import { DaySnapshotService } from '@/snapshots/DaySnapshotService';
@@ -45,6 +46,7 @@ import { TelegramService } from '@/telegram/TelegramService';
     ReportDeliveryService,
     ReminderService,
     SheetsClient,
+    OrdersTabWriter,
     SheetsReportWriter,
     DayRowStore,
     IntakeJobs,

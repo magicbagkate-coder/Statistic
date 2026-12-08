@@ -38,7 +38,7 @@ describe('parseExchangeOrders', () => {
   it('reads the exchanges written under the live stream count in one message', () => {
     const text = '29.10, Алина, Прямой эфир - 4 заказа\n\n9074378\n9078998\n\nОбмен - 1 заказ\n9018270';
     expect(parseExchangeOrders(text, '2026')).toEqual({ count: 1, date: '2026-10-29' });
-    expect(parseLiveOrders(text, '2026')).toEqual({ count: 4, date: '2026-10-29' });
+    expect(parseLiveOrders(text, '2026')).toEqual({ count: 4, date: '2026-10-29', orderIds: [9074378, 9078998] });
   });
 
   it('ignores other messages', () => {

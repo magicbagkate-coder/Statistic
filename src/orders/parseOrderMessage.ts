@@ -4,10 +4,10 @@ import type { ParsedMessage } from '@/types/ParsedMessage';
 import { findUnnumberedSource } from '@/orders/findUnnumberedSource';
 import { isUnnumberedLine } from '@/orders/isUnnumberedLine';
 import { DATE_PATTERN, readDate } from '@/orders/readDate';
+import { ORDER_PATTERN, readOrderIds } from '@/orders/readOrderIds';
 
 const SHIFT_PATTERN = /смен[аы]?\s*([12])/i;
 const LEADER_WORD = /руководител[ьяю]/i;
-const ORDER_PATTERN = /^\s*(\d{6,})(?:\s*\(\s*\d+\s*\))?\s*$/;
 const EDGE_PUNCTUATION = /^[\s,.;:()-]+|[\s,.;:()-]+$/g;
 
 /** The leader is whatever is left of the caption after the date, the shift and the word "руководитель". */
@@ -34,10 +34,7 @@ function readUnnumbered(line: string): string[] {
  */
 export function parseOrderMessage(text: string, fallbackYear: string): ParsedMessage {
   const lines = text.split('\n');
-  const orderIds = lines
-    .map((line) => ORDER_PATTERN.exec(line))
-    .filter((match) => match !== null)
-    .map((match) => Number(match[1]));
+  const orderIds = readOrderIds(text);
   const unnumbered = lines.flatMap(readUnnumbered);
   const captionText = lines.filter((line) => !ORDER_PATTERN.test(line) && readUnnumbered(line).length === 0).join(' ');
   return { caption: readCaption(captionText, fallbackYear), orderIds, unnumbered };

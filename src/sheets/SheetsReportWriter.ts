@@ -11,6 +11,7 @@ import { dayTableTotals } from '@/sheets/dayTableTotals';
 import { hexToColor } from '@/sheets/hexToColor';
 import { sheetDateSerial } from '@/sheets/sheetDateSerial';
 import { DATA_FIRST_ROW, DAY_LABEL, DAY_ROW_COLOR, FIRST_BLOCK_COLUMN, GROUP_LABELS, totalColumn, TOTAL_HEADERS } from '@/sheets/sheetLayout';
+import { OrdersTabWriter } from '@/sheets/OrdersTabWriter';
 import { SheetsClient } from '@/sheets/SheetsClient';
 
 type SheetRef = { title: string; sheetId: number };
@@ -18,11 +19,14 @@ type RowRequest = { date: string; label: string; rows: ReportRow[]; totals: { le
 
 @Injectable()
 export class SheetsReportWriter {
-  constructor(private readonly client: SheetsClient) {}
+  constructor(
+    private readonly client: SheetsClient,
+    private readonly ordersTab: OrdersTabWriter,
+  ) {}
 
-  /** Writes the shift's row of its date into the table (three rows per date: shift 1, shift 2, the day). */
-  writeShift(report: ShiftReport): Promise<void> {
-    return this.writeRow({
+  /** Writes the shift's row of its date into the table (three rows per date: shift 1, shift 2, the day) and the shift's orders into the orders tab. */
+  async writeShift(report: ShiftReport): Promise<void> {
+    await this.writeRow({
       date: report.date,
       label: String(report.shift),
       rows: report.rows,
@@ -30,11 +34,16 @@ export class SheetsReportWriter {
       live: { leads: '', orders: '' },
       exchanges: '',
     });
+    await this.ordersTab.writeOrders(report);
   }
 
-  /** Writes the day row: the live stream leads and orders and the exchanges get their own columns, the orders and exchanges are added to the total of sold orders. */
-  writeDay(report: DayReport): Promise<void> {
-    return this.writeRow({ date: report.date, label: DAY_LABEL, rows: report.rows, totals: dayTableTotals(report), live: { leads: report.liveLeads, orders: report.liveOrders }, exchanges: report.exchanges ?? '' });
+  /**
+   * Writes the day row: the live stream leads and orders and the exchanges get their own columns, the orders and exchanges are added to the total of sold orders.
+   * The live stream orders listed by number go to the orders tab, marked "Прямой эфир" in the SMM column.
+   */
+  async writeDay(report: DayReport): Promise<void> {
+    await this.writeRow({ date: report.date, label: DAY_LABEL, rows: report.rows, totals: dayTableTotals(report), live: { leads: report.liveLeads, orders: report.liveOrders }, exchanges: report.exchanges ?? '' });
+    await this.ordersTab.writeOrders(report);
   }
 
   /** Empties the table sheet (values, merges, formats) so the layout is built again by the next write. */

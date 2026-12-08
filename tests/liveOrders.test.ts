@@ -21,9 +21,9 @@ describe('parseLiveOrders', () => {
     expect(parseLiveOrders('Алина, Прямой эфир - 1 заказ', '2026')).toEqual({ count: 1, date: undefined });
   });
 
-  it('ignores the order numbers written in the same message, before or after the count', () => {
+  it('keeps the order numbers written under the count and ignores the ones before the live stream words', () => {
     const listed = '15.10, Алина, Прямой эфир - 5 заказов\n8808297 (19689)\n8809128 (19696)\n8809261';
-    expect(parseLiveOrders(listed, '2026')).toEqual({ count: 5, date: '2026-10-15' });
+    expect(parseLiveOrders(listed, '2026')).toEqual({ count: 5, date: '2026-10-15', orderIds: [8808297, 8809128, 8809261] });
     expect(parseLiveOrders('8808297\n8809128 (19696)\n15.10 Алина, прямой эфир - 2 заказа', '2026')?.count).toBe(2);
   });
 

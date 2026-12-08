@@ -22,7 +22,7 @@ describe('the live stream count without the word about orders', () => {
   const written = '30.10, Алина \n\nОбмен - 2 \n\n9094539\n9095839\n\n\nПрямой эфир - 2\n\n9104468\n9109973';
 
   it('is read from the number right after the words, as it is written by the service manager', () => {
-    expect(parseLiveOrders(written, '2026')).toEqual({ count: 2, date: '2026-10-30' });
+    expect(parseLiveOrders(written, '2026')).toEqual({ count: 2, date: '2026-10-30', orderIds: [9104468, 9109973] });
     expect(parseExchangeOrders(written, '2026')).toEqual({ count: 2, date: '2026-10-30' });
     expect(parseLiveOrders('Прямой эфир: 5', '2026')?.count).toBe(5);
   });

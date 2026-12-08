@@ -1,5 +1,6 @@
 import type { DayCounts } from '@/types/DayCounts';
 import type { DayReport } from '@/types/DayReport';
+import type { ListedOrder } from '@/types/ListedOrder';
 import type { LiveOrders } from '@/types/LiveOrders';
 import type { PlanValues } from '@/types/PlanValues';
 import type { ShiftReport } from '@/types/ShiftReport';
@@ -22,8 +23,16 @@ function sumOrdersBySource(shiftReports: ShiftReport[]): Map<string, number> {
  * The TikTok status is counted like the live stream, in the TikTok source row of the day: leads (all of them target) =
  * chats still in the status + its orders, orders = the TikTok orders written by the service manager.
  */
-export function buildDayReport(input: { entry: LiveOrders; counts: DayCounts; shiftReports: ShiftReport[]; plan?: PlanValues; exchanges?: number; tiktok?: number }): DayReport {
-  const { entry, counts, shiftReports, plan, exchanges, tiktok = 0 } = input;
+export function buildDayReport(input: {
+  entry: LiveOrders;
+  counts: DayCounts;
+  shiftReports: ShiftReport[];
+  plan?: PlanValues;
+  exchanges?: number;
+  tiktok?: number;
+  listedOrders?: ListedOrder[];
+}): DayReport {
+  const { entry, counts, shiftReports, plan, exchanges, tiktok = 0, listedOrders } = input;
   const { day, service } = counts;
   const orders = shiftReports.reduce((sum, report) => sum + report.orders, 0);
   const liveLeads = service.liveStream + entry.count;
@@ -46,5 +55,6 @@ export function buildDayReport(input: { entry: LiveOrders; counts: DayCounts; sh
     serviceRequests: service.returns + service.serviceRequests,
     exchanges,
     tiktokOrders: tiktok,
+    listedOrders,
   };
 }

@@ -1,6 +1,7 @@
 import type { ParsedLive } from '@/types/ParsedLive';
 
 import { DATE_PATTERN, readDate } from '@/orders/readDate';
+import { readOrderIds } from '@/orders/readOrderIds';
 
 const LIVE_PATTERN = /прям[а-яё]*\s+эфир/i;
 const ORDER_WORD = /заказ/i;
@@ -31,12 +32,13 @@ function readCount(request: { section: string; hasOrderWord: boolean }): number 
 
 /**
  * Reads a message like "15.10, Алина, Прямой эфир - 5 заказов" (or just "Прямой эфир - 5"): the number of live stream orders.
- * The order numbers that may follow in the same message are ignored, and so are the exchange and TikTok counts.
+ * The order numbers that follow in the same message are kept (they go to the orders tab); the exchange and TikTok counts are ignored.
  */
 export function parseLiveOrders(text: string, fallbackYear: string): ParsedLive | undefined {
   const section = liveSection(text);
   if (!section) return undefined;
   const count = readCount({ section, hasOrderWord: ORDER_WORD.test(text) });
   if (count === undefined) return undefined;
-  return { count, date: readDate(text, fallbackYear) };
+  const orderIds = readOrderIds(section);
+  return { count, date: readDate(text, fallbackYear), ...(orderIds.length > 0 ? { orderIds } : undefined) };
 }

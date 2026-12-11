@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SheetsClient } from '@/sheets/SheetsClient';
+import type { OrdersSheetsClient } from '@/sheets/OrdersSheetsClient';
 
 import { batchOrderIds } from '@/orders/batchOrderIds';
 import { parseLiveOrders } from '@/orders/parseLiveOrders';
@@ -49,7 +49,7 @@ function build(rows: (string | number)[][], created = false): Tab {
     writeValues: vi.fn((request: Written) => Promise.resolve(written.push(request))),
     batchUpdate: vi.fn((requests: unknown[]) => Promise.resolve(calls.push(`format ${requests.length}`))),
     readValues: vi.fn(() => Promise.resolve(rows)),
-  } as unknown as SheetsClient;
+  } as unknown as OrdersSheetsClient;
   return { writer: new OrdersTabWriter(client), written, calls };
 }
 

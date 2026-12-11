@@ -5,6 +5,7 @@ import { LeadsService } from '@/leads/LeadsService';
 import { ShiftLeadsService } from '@/leads/ShiftLeadsService';
 import { ScheduleService } from '@/schedule/ScheduleService';
 import { SheetsClient } from '@/sheets/SheetsClient';
+import { OrdersSheetsClient } from '@/sheets/OrdersSheetsClient';
 import { OrdersTabWriter } from '@/sheets/OrdersTabWriter';
 import { SheetsReportWriter } from '@/sheets/SheetsReportWriter';
 import { SitniksService } from '@/sitniks/SitniksService';
@@ -25,6 +26,7 @@ import { ReportStore } from '@/storage/ReportStore';
     ShiftSnapshotService,
     DaySnapshotService,
     SheetsClient,
+    OrdersSheetsClient,
     OrdersTabWriter,
     SheetsReportWriter,
     ReportStore,

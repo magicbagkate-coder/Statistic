@@ -4,7 +4,7 @@ import type { ListedOrder } from '@/types/ListedOrder';
 
 import { buildRowRequests, buildTabRequests, ORDERS_TAB_HEADERS } from '@/sheets/buildOrdersTabRequests';
 import { sheetDateSerial } from '@/sheets/sheetDateSerial';
-import { SheetsClient } from '@/sheets/SheetsClient';
+import { OrdersSheetsClient } from '@/sheets/OrdersSheetsClient';
 
 export const ORDERS_TAB_TITLE = 'заказы';
 
@@ -18,10 +18,10 @@ function pickNewRows(request: { listed: ListedOrder[]; rows: (string | number)[]
   return listed.filter((order) => !known.has(order.id)).map((order) => [date, order.id, order.source, order.smm ?? '', '']);
 }
 
-/** The "заказы" tab: one row per order, with the date, the order number, its source and empty "СММ" and "Ссылка на Reels" columns filled in by hand. */
+/** The "заказы" tab in the separate spreadsheet of the orders: one row per order, with the date, the order number, its source and empty "СММ" and "Ссылка на Reels" columns filled in by hand. */
 @Injectable()
 export class OrdersTabWriter {
-  constructor(private readonly client: SheetsClient) {}
+  constructor(private readonly client: OrdersSheetsClient) {}
 
   /**
    * Adds the orders of a shift or day report below the rows already there and gives the new rows their look; an empty row separates a new date from the

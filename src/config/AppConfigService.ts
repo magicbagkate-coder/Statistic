@@ -21,5 +21,6 @@ export class AppConfigService {
     reportChatId: Number(readEnv('TELEGRAM_REPORT_CHAT_ID')),
     googleCredentialsPath: readEnv('GOOGLE_CREDENTIALS_PATH'),
     googleSpreadsheetId: readEnv('GOOGLE_SPREADSHEET_ID'),
+    googleOrdersSpreadsheetId: readEnv('GOOGLE_ORDERS_SPREADSHEET_ID'),
   };
 }

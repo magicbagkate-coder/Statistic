@@ -13,7 +13,7 @@ const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 export class SheetsClient {
   private api?: sheets_v4.Sheets;
 
-  constructor(private readonly appConfig: AppConfigService) {}
+  constructor(protected readonly appConfig: AppConfigService) {}
 
   /** The title of the data spreadsheet and the names of its sheets: a quick check that the service account has access. */
   async describeSpreadsheet(): Promise<SpreadsheetInfo> {
@@ -84,7 +84,7 @@ export class SheetsClient {
     await this.client().spreadsheets.batchUpdate({ spreadsheetId: this.spreadsheetId(), requestBody: { requests } });
   }
 
-  private spreadsheetId(): string {
+  protected spreadsheetId(): string {
     return this.appConfig.config.googleSpreadsheetId;
   }
 

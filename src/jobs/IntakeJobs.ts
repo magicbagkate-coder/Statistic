@@ -53,6 +53,7 @@ export class IntakeJobs {
       await this.delivery.deliver(report);
       this.logger.log(`Report sent for ${batch.date}, shift ${batch.shift}, ${batchOrderIds(batch).length} orders`);
     } catch (error) {
+      if (await this.intake.postponeBatch({ batch, now: Date.now() })) return this.logger.warn(`Report postponed for ${batch.date}, shift ${batch.shift}: ${describeError(error)}`);
       this.logger.error(`Report failed for ${batch.date}, shift ${batch.shift}: ${describeError(error)}`);
       await this.delivery.notifyFailure({ batch, reason: describeError(error) });
     }
@@ -69,6 +70,7 @@ export class IntakeJobs {
       await this.delivery.deliverDay(report);
       this.logger.log(`Day report sent for ${entry.date}, ${entry.count} live stream orders`);
     } catch (error) {
+      if (await this.intake.postponeLiveOrders({ entry, now: Date.now() })) return this.logger.warn(`Day report postponed for ${entry.date}: ${describeError(error)}`);
       this.logger.error(`Day report failed for ${entry.date}: ${describeError(error)}`);
       await this.delivery.notifyDayFailure({ date: entry.date, reason: describeError(error) });
     }

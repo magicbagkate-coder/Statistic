@@ -5,11 +5,16 @@ import type { ShiftNumber } from '@/types/ShiftNumber';
 
 import { describeError } from '@/common/describeError';
 import { KYIV_ZONE, kyivToday, kyivYesterday } from '@/common/kyivTime';
+import { retryWithPause } from '@/common/retryWithPause';
+import { RETRY_PAUSE_MS } from '@/orders/retryPlan';
 import { formatDate } from '@/report/formatReport';
 import { REPORT_TEXTS } from '@/report/reportTexts';
 import { DaySnapshotService } from '@/snapshots/DaySnapshotService';
 import { ShiftSnapshotService } from '@/snapshots/ShiftSnapshotService';
 import { TelegramService } from '@/telegram/TelegramService';
+
+/** A snapshot that fails (a broken connection, Sitniks being down) is tried again after a pause, so it is not lost for a short trouble. */
+const SNAPSHOT_TRIES = 4;
 
 @Injectable()
 export class SnapshotJobs {
@@ -37,7 +42,7 @@ export class SnapshotJobs {
 
   private async takeShiftSnapshot(request: { date: string; shift: ShiftNumber }): Promise<void> {
     try {
-      const counts = await this.shiftSnapshots.collectShift({ ...request, save: true });
+      const counts = await retryWithPause({ task: () => this.shiftSnapshots.collectShift({ ...request, save: true }), tries: SNAPSHOT_TRIES, pauseMs: RETRY_PAUSE_MS });
       this.logger.log(`Lead snapshot saved for ${request.date}, shift ${request.shift}`);
       await this.warnAboutProblems({ ...request, problems: counts.problems ?? [] });
     } catch (error) {
@@ -58,7 +63,7 @@ export class SnapshotJobs {
 
   private async takeDaySnapshot(date: string): Promise<void> {
     try {
-      await this.daySnapshots.collectDay({ date, save: true });
+      await retryWithPause({ task: () => this.daySnapshots.collectDay({ date, save: true }), tries: SNAPSHOT_TRIES, pauseMs: RETRY_PAUSE_MS });
       this.logger.log(`Day snapshot saved for ${date}`);
     } catch (error) {
       this.logger.error(`Day snapshot failed for ${date}: ${describeError(error)}`);

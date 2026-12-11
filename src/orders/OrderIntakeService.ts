@@ -22,6 +22,7 @@ import { parseLiveOrders } from '@/orders/parseLiveOrders';
 import { parseOrderMessage } from '@/orders/parseOrderMessage';
 import { parseTiktokOrders } from '@/orders/parseTiktokOrders';
 import { resolveWorkingDate } from '@/orders/resolveWorkingDate';
+import { isDue, postponed } from '@/orders/retryPlan';
 import { QUIET_PERIOD_MS, splitReadyBatches } from '@/orders/splitReadyBatches';
 import { REPORT_TEXTS } from '@/report/reportTexts';
 import { MessageLogStore } from '@/storage/MessageLogStore';
@@ -58,7 +59,7 @@ export class OrderIntakeService {
     const isSettled = (entry: LiveOrders): boolean => dayCounts.filter((item) => item.date === entry.date).every(isQuiet);
     return {
       batches: splitReadyBatches(batches, now).ready,
-      liveOrders: updated.liveOrders.filter(isSettled),
+      liveOrders: updated.liveOrders.filter((entry) => isSettled(entry) && isDue(entry, now)),
       exchanges: exchanges.filter(isQuiet),
       tiktok: tiktok.filter(isQuiet),
     };
@@ -70,6 +71,31 @@ export class OrderIntakeService {
     const isSame = (item: OrderBatch): boolean =>
       item.date === batch.date && item.shift === batch.shift && item.lastMessageAt === batch.lastMessageAt;
     await this.stateStore.save({ ...state, batches: state.batches.filter((item) => !isSame(item)) });
+  }
+
+  /**
+   * Keeps a batch whose report failed for another try after a pause. Returns false when the batch has used up its tries, so the caller reports the
+   * failure and removes it; a batch that was changed meanwhile stays as it is and is reported with its new part.
+   */
+  async postponeBatch(request: { batch: OrderBatch; now: number }): Promise<boolean> {
+    const { batch, now } = request;
+    const next = postponed({ item: batch, now });
+    if (!next) return false;
+    const state = await this.stateStore.load();
+    const isSame = (item: OrderBatch): boolean => item.date === batch.date && item.shift === batch.shift && item.lastMessageAt === batch.lastMessageAt;
+    await this.stateStore.save({ ...state, batches: state.batches.map((item) => (isSame(item) ? next : item)) });
+    return true;
+  }
+
+  /** The same for a live stream message whose day report failed. */
+  async postponeLiveOrders(request: { entry: LiveOrders; now: number }): Promise<boolean> {
+    const { entry, now } = request;
+    const next = postponed({ item: entry, now });
+    if (!next) return false;
+    const state = await this.stateStore.load();
+    const isSame = (item: LiveOrders): boolean => item.date === entry.date && item.messageId === entry.messageId;
+    await this.stateStore.save({ ...state, liveOrders: state.liveOrders.map((item) => (isSame(item) ? next : item)) });
+    return true;
   }
 
   /** Removes a reported (or failed) live stream message so it is not processed again. */

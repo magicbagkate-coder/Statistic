@@ -4,6 +4,7 @@ import type { Chat } from '@/types/Chat';
 import type { OrderInfo } from '@/types/OrderInfo';
 import type { TimeRange } from '@/types/TimeRange';
 
+import { fetchWithRetry } from '@/common/fetchWithRetry';
 import { waitMillis } from '@/common/waitMillis';
 import { AppConfigService } from '@/config/AppConfigService';
 import { parseChatBody } from '@/sitniks/parseChatBody';
@@ -66,8 +67,9 @@ export class SitniksService {
 
   private async getJson(request: { path: string; attempt: number }): Promise<unknown> {
     const { sitniksApiUrl, sitniksApiKey } = this.appConfig.config;
-    const response = await fetch(`${sitniksApiUrl}/open-api${request.path}`, {
-      headers: { Authorization: `Bearer ${sitniksApiKey}` },
+    const response = await fetchWithRetry({
+      url: `${sitniksApiUrl}/open-api${request.path}`,
+      init: { headers: { Authorization: `Bearer ${sitniksApiKey}` } },
     });
     if (response.status === 429 && request.attempt < RATE_LIMIT_MAX_RETRIES) {
       await waitMillis(RATE_LIMIT_WAIT_MS);

@@ -51,6 +51,11 @@ export class TelegramService {
     return this.sendMessage(this.appConfig.config.reportChatId, text);
   }
 
+  /** A private message to a person; Telegram delivers it only after the person has opened the bot and pressed "Start". */
+  sendToUser(request: { userId: number; text: string }): Promise<number> {
+    return this.sendMessage(request.userId, request.text);
+  }
+
   sendToOrdersChat(text: string): Promise<number> {
     return this.sendMessage(this.appConfig.config.ordersChatId, text);
   }

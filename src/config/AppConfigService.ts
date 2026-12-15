@@ -19,6 +19,7 @@ export class AppConfigService {
     telegramBotToken: readEnv('TELEGRAM_BOT_TOKEN'),
     ordersChatId: Number(readEnv('TELEGRAM_ORDERS_CHAT_ID')),
     reportChatId: Number(readEnv('TELEGRAM_REPORT_CHAT_ID')),
+    digestUserId: Number(readEnv('TELEGRAM_DIGEST_USER_ID')),
     googleCredentialsPath: readEnv('GOOGLE_CREDENTIALS_PATH'),
     googleSpreadsheetId: readEnv('GOOGLE_SPREADSHEET_ID'),
     googleOrdersSpreadsheetId: readEnv('GOOGLE_ORDERS_SPREADSHEET_ID'),

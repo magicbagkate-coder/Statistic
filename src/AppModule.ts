@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 
 import { AppConfigService } from '@/config/AppConfigService';
+import { HimawariDigestService } from '@/digest/HimawariDigestService';
 import { DayRowJobs } from '@/jobs/DayRowJobs';
+import { DigestJobs } from '@/jobs/DigestJobs';
 import { IntakeJobs } from '@/jobs/IntakeJobs';
 import { ReminderJobs } from '@/jobs/ReminderJobs';
 import { SnapshotJobs } from '@/jobs/SnapshotJobs';
@@ -51,6 +53,8 @@ import { TelegramService } from '@/telegram/TelegramService';
     OrdersTabWriter,
     SheetsReportWriter,
     DayRowStore,
+    HimawariDigestService,
+    DigestJobs,
     IntakeJobs,
     DayRowJobs,
     SnapshotJobs,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { Chat } from '@/types/Chat';
+import type { OrderDetails } from '@/types/OrderDetails';
 import type { OrderInfo } from '@/types/OrderInfo';
 import type { TimeRange } from '@/types/TimeRange';
 
@@ -9,6 +10,7 @@ import { waitMillis } from '@/common/waitMillis';
 import { AppConfigService } from '@/config/AppConfigService';
 import { parseChatBody } from '@/sitniks/parseChatBody';
 import { parseChatPage } from '@/sitniks/parseChatPage';
+import { parseOrderDetails } from '@/sitniks/parseOrderDetails';
 import { parseOrderPage } from '@/sitniks/parseOrderPage';
 import {
   CHAT_PAGE_PAUSE_MS,
@@ -37,13 +39,22 @@ export class SitniksService {
 
   /** Looks up orders by their internal Sitniks ids; ids that do not exist are simply absent from the result. */
   async fetchOrders(orderIds: number[]): Promise<OrderInfo[]> {
-    const found: OrderInfo[] = [];
+    return (await this.fetchOrderPages(orderIds)).flatMap((page) => parseOrderPage(page));
+  }
+
+  /** The products and comments of the orders with these ids. */
+  async fetchOrderDetails(orderIds: number[]): Promise<OrderDetails[]> {
+    return (await this.fetchOrderPages(orderIds)).flatMap((page) => parseOrderDetails(page));
+  }
+
+  private async fetchOrderPages(orderIds: number[]): Promise<unknown[]> {
+    const pages: unknown[] = [];
     for (let start = 0; start < orderIds.length; start += ORDER_PAGE_SIZE) {
       const ids = orderIds.slice(start, start + ORDER_PAGE_SIZE).join(',');
-      found.push(...parseOrderPage(await this.getJson({ path: `/orders?limit=${ORDER_PAGE_SIZE}&orderIds=${ids}`, attempt: 0 })));
+      pages.push(await this.getJson({ path: `/orders?limit=${ORDER_PAGE_SIZE}&orderIds=${ids}`, attempt: 0 }));
       await waitMillis(ORDER_PAGE_PAUSE_MS);
     }
-    return found;
+    return pages;
   }
 
   /** Reads the tags of the chats by their ids, one request each. A chat that cannot be read is left out of the result. */

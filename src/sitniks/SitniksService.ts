@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { Chat } from '@/types/Chat';
+import type { ChatComment } from '@/types/ChatComment';
 import type { OrderDetails } from '@/types/OrderDetails';
 import type { OrderInfo } from '@/types/OrderInfo';
 import type { TimeRange } from '@/types/TimeRange';
@@ -9,12 +10,14 @@ import { fetchWithRetry } from '@/common/fetchWithRetry';
 import { waitMillis } from '@/common/waitMillis';
 import { AppConfigService } from '@/config/AppConfigService';
 import { parseChatBody } from '@/sitniks/parseChatBody';
+import { parseChatComments } from '@/sitniks/parseChatComments';
 import { parseChatPage } from '@/sitniks/parseChatPage';
 import { parseOrderDetails } from '@/sitniks/parseOrderDetails';
 import { parseOrderPage } from '@/sitniks/parseOrderPage';
 import {
   CHAT_PAGE_PAUSE_MS,
   CHAT_PAGE_SIZE,
+  COMMENT_PAGE_SIZE,
   ORDER_PAGE_PAUSE_MS,
   ORDER_PAGE_SIZE,
   RATE_LIMIT_MAX_RETRIES,
@@ -66,6 +69,12 @@ export class SitniksService {
       await waitMillis(ORDER_PAGE_PAUSE_MS);
     }
     return tags;
+  }
+
+  /** The newest comments the client left in the chat, with the posts they were left under. */
+  async fetchChatComments(chatId: string): Promise<ChatComment[]> {
+    const query = `isComment=true&limit=${COMMENT_PAGE_SIZE}`;
+    return parseChatComments(await this.getJson({ path: `/chats/${chatId}/messages?${query}`, attempt: 0 }));
   }
 
   private async readChat(chatId: string): Promise<Chat | undefined> {

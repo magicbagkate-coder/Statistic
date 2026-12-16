@@ -5,6 +5,8 @@ import { AppConfigService } from '@/config/AppConfigService';
 import { HimawariDigestService } from '@/digest/HimawariDigestService';
 import { DayRowJobs } from '@/jobs/DayRowJobs';
 import { DigestJobs } from '@/jobs/DigestJobs';
+import { ReelJobs } from '@/jobs/ReelJobs';
+import { ReelLinksService } from '@/reels/ReelLinksService';
 import { IntakeJobs } from '@/jobs/IntakeJobs';
 import { ReminderJobs } from '@/jobs/ReminderJobs';
 import { SnapshotJobs } from '@/jobs/SnapshotJobs';
@@ -55,6 +57,8 @@ import { TelegramService } from '@/telegram/TelegramService';
     DayRowStore,
     HimawariDigestService,
     DigestJobs,
+    ReelLinksService,
+    ReelJobs,
     IntakeJobs,
     DayRowJobs,
     SnapshotJobs,

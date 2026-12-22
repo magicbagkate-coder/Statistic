@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import type { DayReport } from '@/types/DayReport';
+import type { ListedOrder } from '@/types/ListedOrder';
 import type { OrderBatch } from '@/types/OrderBatch';
 import type { ShiftReport } from '@/types/ShiftReport';
 
@@ -37,6 +38,11 @@ export class ReportDeliveryService {
     const messageId = await this.telegram.sendToReportChat(text);
     await this.reportStore.saveDay({ report, text, messageId, sentAt: new Date().toISOString() });
     await this.writeToSheet({ write: () => this.sheet.writeDay(report), date: report.date });
+  }
+
+  /** Adds orders that belong to no report (the TikTok orders) to the orders tab, one after another with the other table writes. */
+  async deliverOrders(report: { date: string; listedOrders: ListedOrder[] }): Promise<void> {
+    await this.writeToSheet({ write: () => this.sheet.writeOrders(report), date: report.date });
   }
 
   async notifyFailure(request: { batch: OrderBatch; reason: string }): Promise<void> {

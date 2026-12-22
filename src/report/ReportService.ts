@@ -62,12 +62,21 @@ export class ReportService {
     return orders.map((order) => tags.get(order.chatId ?? '') ?? []);
   }
 
-  /** The live stream orders the service manager listed by number, with their sources; each says "Прямой эфир" in the SMM column of the orders tab. */
-  private async listLiveOrders(entry: LiveOrders): Promise<ListedOrder[]> {
-    const orderIds = entry.orderIds ?? [];
-    if (orderIds.length === 0) return [];
-    const orders = await this.sitniks.fetchOrders(orderIds);
-    return buildListedOrders({ orderIds, orders, smm: REPORT_TEXTS.liveSmm });
+  /** The orders the service manager listed by number, with their sources; each carries the given mark for the SMM column of the orders tab. */
+  private async listOrders(request: { orderIds: number[]; smm: string }): Promise<ListedOrder[]> {
+    if (request.orderIds.length === 0) return [];
+    const orders = await this.sitniks.fetchOrders(request.orderIds);
+    return buildListedOrders({ orderIds: request.orderIds, orders, smm: request.smm });
+  }
+
+  /** The TikTok orders the service manager listed by number; each says "Тикток" in the SMM column of the orders tab. */
+  listTiktokOrders(entry: LiveOrders): Promise<ListedOrder[]> {
+    return this.listOrders({ orderIds: entry.orderIds ?? [], smm: REPORT_TEXTS.tiktokSmm });
+  }
+
+  /** The live stream orders the service manager listed by number; each says "Прямой эфир" in the SMM column of the orders tab. */
+  private listLiveOrders(entry: LiveOrders): Promise<ListedOrder[]> {
+    return this.listOrders({ orderIds: entry.orderIds ?? [], smm: REPORT_TEXTS.liveSmm });
   }
 
   /**

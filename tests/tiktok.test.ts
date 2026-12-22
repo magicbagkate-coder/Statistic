@@ -127,3 +127,34 @@ describe('updateDayTiktok', () => {
     expect(await build(sent).updateDayTiktok({ date: '2026-10-30', count: 2 })).toBeUndefined();
   });
 });
+
+describe('the order numbers under the TikTok count', () => {
+  it('keeps the numbers written under the count, also with the ones after the count of the live stream or of the exchanges left out', () => {
+    expect(parseTiktokOrders('21.12\nАлина\n\nТик ток - 2 заказа\n\n9663852\n9687475', '2026')).toEqual({ count: 2, date: '2026-12-21', orderIds: [9663852, 9687475] });
+    const mixed = '30.10, Алина, Прямой эфир - 2 заказа\n9074378\n9078998\n\nТикток - 2 заказа\n9018270\n9018272\n\nОбмен - 1 заказ\n9018271';
+    expect(parseTiktokOrders(mixed, '2026')?.orderIds).toEqual([9018270, 9018272]);
+    expect(parseLiveOrders(mixed, '2026')?.orderIds).toEqual([9074378, 9078998]);
+  });
+
+  it('has no numbers when the count stands alone', () => {
+    expect(parseTiktokOrders('Тикток - 3 заказа', '2026')).toEqual({ count: 3, date: undefined });
+  });
+});
+
+describe('listTiktokOrders', () => {
+  it('lists the TikTok orders with their sources and the TikTok mark for the SMM column', async () => {
+    const sitniks = { fetchOrders: vi.fn(() => Promise.resolve([{ id: 9663852, channel: 'Tiktok' }, { id: 9687475, channel: 'Телеграм (Tiktok)' }])) } as unknown as SitniksService;
+    const service = new ReportService(sitniks, {} as SnapshotStore, {} as ReportStore);
+    const entry = { date: '2026-12-21', count: 3, messageId: 1, lastMessageAt: 0, orderIds: [9663852, 9687475, 9999999] };
+    expect(await service.listTiktokOrders(entry)).toEqual([
+      { id: 9663852, source: 'Тикток', smm: 'Тикток' },
+      { id: 9687475, source: 'Телеграм (Tiktok)', smm: 'Тикток' },
+      { id: 9999999, source: 'Не найдены в Sitniks', smm: 'Тикток' },
+    ]);
+  });
+
+  it('lists nothing when the message gave no numbers', async () => {
+    const service = new ReportService({} as SitniksService, {} as SnapshotStore, {} as ReportStore);
+    expect(await service.listTiktokOrders({ date: '2026-12-21', count: 3, messageId: 1, lastMessageAt: 0 })).toEqual([]);
+  });
+});

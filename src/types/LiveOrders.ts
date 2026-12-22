@@ -5,6 +5,8 @@ export type LiveOrders = {
   lastMessageAt: number;
   /** The order numbers the message listed under the count; absent when it listed none. */
   orderIds?: number[];
+  /** The listed orders are already on the orders tab (set for TikTok orders, so they are not looked up again at every poll); an edited message starts again. */
+  ordersWritten?: boolean;
   /** How many times the day report of this message failed, and when it is tried again; absent until the first failure. */
   failures?: number;
   retryAt?: number;

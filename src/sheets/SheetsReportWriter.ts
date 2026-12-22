@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { DayReport } from '@/types/DayReport';
+import type { ListedOrder } from '@/types/ListedOrder';
 import type { ReportRow } from '@/types/ReportRow';
 import type { ShiftReport } from '@/types/ShiftReport';
 
@@ -43,6 +44,11 @@ export class SheetsReportWriter {
    */
   async writeDay(report: DayReport): Promise<void> {
     await this.writeRow({ date: report.date, label: DAY_LABEL, rows: report.rows, totals: dayTableTotals(report), live: { leads: report.liveLeads, orders: report.liveOrders }, exchanges: report.exchanges ?? '' });
+    await this.ordersTab.writeOrders(report);
+  }
+
+  /** Writes orders that belong to no report (the TikTok orders) into the orders tab. */
+  async writeOrders(report: { date: string; listedOrders: ListedOrder[] }): Promise<void> {
     await this.ordersTab.writeOrders(report);
   }
 

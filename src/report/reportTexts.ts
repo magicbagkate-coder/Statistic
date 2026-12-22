@@ -19,6 +19,7 @@ export const REPORT_TEXTS = {
   dayOwner: 'Алина',
   liveStreams: 'Прямые эфиры',
   liveSmm: 'Прямой эфир',
+  tiktokSmm: 'Тикток',
   liveLeads: 'лиды',
   liveOrders: 'заказы',
   exchanges: 'Обмены',

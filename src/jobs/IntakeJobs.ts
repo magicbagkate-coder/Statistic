@@ -43,7 +43,12 @@ export class IntakeJobs {
     for (const batch of ready.batches) await this.processBatch(batch);
     for (const entry of ready.liveOrders) await this.processLiveOrders({ entry, ready });
     for (const entry of ready.exchanges) await this.resendDay({ entry, update: (request) => this.reports.updateDayExchanges(request), what: 'exchange' });
-    for (const entry of ready.tiktok) await this.resendDay({ entry, update: (request) => this.reports.updateDayTiktok(request), what: 'TikTok' });
+    for (const entry of ready.tiktok) await this.processTiktok(entry);
+  }
+
+  private async processTiktok(entry: LiveOrders): Promise<void> {
+    await this.writeTiktokOrders(entry);
+    await this.resendDay({ entry, update: (request) => this.reports.updateDayTiktok(request), what: 'TikTok' });
   }
 
   private async processBatch(batch: OrderBatch): Promise<void> {
@@ -75,6 +80,19 @@ export class IntakeJobs {
       await this.delivery.notifyDayFailure({ date: entry.date, reason: describeError(error) });
     }
     await this.intake.completeLiveOrders(entry);
+  }
+
+  /** The TikTok orders listed by number go to the orders tab once; a failed lookup is tried again at the next poll. */
+  private async writeTiktokOrders(entry: LiveOrders): Promise<void> {
+    if (entry.ordersWritten || !entry.orderIds?.length) return;
+    try {
+      const listedOrders = await this.reports.listTiktokOrders(entry);
+      await this.delivery.deliverOrders({ date: entry.date, listedOrders });
+      await this.intake.markOrdersWritten(entry);
+      this.logger.log(`${listedOrders.length} TikTok orders of ${entry.date} added to the orders tab`);
+    } catch (error) {
+      this.logger.error(`TikTok orders of ${entry.date} not added to the orders tab: ${describeError(error)}`);
+    }
   }
 
   /** A day report that went out without the exchange or TikTok count (or with another one) is sent and written again with it. */

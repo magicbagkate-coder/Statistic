@@ -98,6 +98,13 @@ export class OrderIntakeService {
     return true;
   }
 
+  /** Notes that the TikTok orders of a message are on the orders tab, so the next poll does not look them up again. */
+  async markOrdersWritten(entry: LiveOrders): Promise<void> {
+    const state = await this.stateStore.load();
+    const isSame = (item: LiveOrders): boolean => item.date === entry.date && item.messageId === entry.messageId;
+    await this.stateStore.save({ ...state, tiktok: state.tiktok.map((item) => (isSame(item) ? { ...item, ordersWritten: true } : item)) });
+  }
+
   /** Removes a reported (or failed) live stream message so it is not processed again. */
   async completeLiveOrders(entry: LiveOrders): Promise<void> {
     const state = await this.stateStore.load();

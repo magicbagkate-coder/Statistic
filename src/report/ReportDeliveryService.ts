@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import type { DayReport } from '@/types/DayReport';
 import type { ListedOrder } from '@/types/ListedOrder';
+import type { LiveOrders } from '@/types/LiveOrders';
 import type { OrderBatch } from '@/types/OrderBatch';
 import type { ShiftReport } from '@/types/ShiftReport';
 
@@ -40,9 +41,9 @@ export class ReportDeliveryService {
     await this.writeToSheet({ write: () => this.sheet.writeDay(report), date: report.date });
   }
 
-  /** Adds orders that belong to no report (the TikTok orders) to the orders tab, one after another with the other table writes. */
+  /** Adds orders that belong to no report (the TikTok orders) to the orders tab, one after another with the other table writes; a failed write is thrown, so the caller tries it again. */
   async deliverOrders(report: { date: string; listedOrders: ListedOrder[] }): Promise<void> {
-    await this.writeToSheet({ write: () => this.sheet.writeOrders(report), date: report.date });
+    await this.queueWrite(() => this.sheet.writeOrders(report));
   }
 
   async notifyFailure(request: { batch: OrderBatch; reason: string }): Promise<void> {
@@ -56,19 +57,27 @@ export class ReportDeliveryService {
     await this.telegram.sendToReportChat(`${title}\n${REPORT_TEXTS.reason}: ${request.reason}`);
   }
 
-  /**
-   * Table writes go one after another, so two reports delivered at the same moment never write the table at the same time.
-   * A failed table write never blocks the report: it is logged and the reports group is warned.
-   */
+  async notifyTiktokFailure(request: { entry: LiveOrders; reason: string }): Promise<void> {
+    const { entry, reason } = request;
+    const title = `${REPORT_TEXTS.tiktokFailure} · ${formatDate(entry.date)}: ${(entry.orderIds ?? []).join(', ')}`;
+    await this.telegram.sendToReportChat(`${title}\n${REPORT_TEXTS.reason}: ${reason}`);
+  }
+
+  /** A failed table write never blocks the report: it is logged and the reports group is warned. */
   private async writeToSheet(request: { write: () => Promise<void>; date: string }): Promise<void> {
-    const turn = this.runAfter({ previous: this.writeQueue, write: request.write });
-    this.writeQueue = turn.catch(() => undefined);
     try {
-      await turn;
+      await this.queueWrite(request.write);
     } catch (error) {
       this.logger.error(`Table write failed for ${request.date}: ${describeError(error)}`);
       await this.telegram.sendToReportChat(`${REPORT_TEXTS.sheetFailure} · ${formatDate(request.date)}\n${REPORT_TEXTS.reason}: ${describeError(error)}`);
     }
+  }
+
+  /** Table writes go one after another, so two reports delivered at the same moment never write the table at the same time. */
+  private async queueWrite(write: () => Promise<void>): Promise<void> {
+    const turn = this.runAfter({ previous: this.writeQueue, write });
+    this.writeQueue = turn.catch(() => undefined);
+    await turn;
   }
 
   private async runAfter(request: { previous: Promise<void>; write: () => Promise<void> }): Promise<void> {

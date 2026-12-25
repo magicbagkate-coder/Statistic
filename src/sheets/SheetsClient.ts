@@ -7,6 +7,8 @@ import type { SpreadsheetInfo } from '@/types/SpreadsheetInfo';
 import { AppConfigService } from '@/config/AppConfigService';
 
 const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+/** Rows added on top of the needed ones, so the sheet does not have to grow at every write. */
+const SPARE_ROWS = 200;
 
 /** A thin wrapper over the Google Sheets API for the data spreadsheet. */
 @Injectable()
@@ -50,6 +52,21 @@ export class SheetsClient {
       requestBody: { requests: [{ addSheet: { properties: { title } } }] },
     });
     return Number(added.data.replies?.[0]?.addSheet?.properties?.sheetId);
+  }
+
+  /** Adds rows at the bottom of the sheet when it ends above this row: Google refuses to write below the last row of the grid. */
+  async ensureRows(request: { sheetId: number; lastRow: number }): Promise<void> {
+    const { sheetId, lastRow } = request;
+    const rowCount = await this.countRows(sheetId);
+    if (rowCount >= lastRow) return;
+    await this.batchUpdate([{ appendDimension: { sheetId, dimension: 'ROWS', length: lastRow - rowCount + SPARE_ROWS } }]);
+  }
+
+  /** How many rows the grid of the sheet has, the empty ones included. */
+  private async countRows(sheetId: number): Promise<number> {
+    const response = await this.client().spreadsheets.get({ spreadsheetId: this.spreadsheetId(), fields: 'sheets.properties(sheetId,gridProperties.rowCount)' });
+    const properties = (response.data.sheets ?? []).map((sheet) => sheet.properties);
+    return Number(properties.find((item) => item?.sheetId === sheetId)?.gridProperties?.rowCount);
   }
 
   /** Reads raw values (dates come back as numbers); trailing empty rows are not returned. */

@@ -8,6 +8,7 @@ import type { ReadyItems } from '@/types/ReadyItems';
 
 import { describeError } from '@/common/describeError';
 import { batchOrderIds } from '@/orders/batchOrderIds';
+import { needsOrdersWritten } from '@/orders/needsOrdersWritten';
 import { OrderIntakeService } from '@/orders/OrderIntakeService';
 import { ReportDeliveryService } from '@/report/ReportDeliveryService';
 import { ReportService } from '@/report/ReportService';
@@ -82,17 +83,19 @@ export class IntakeJobs {
     await this.intake.completeLiveOrders(entry);
   }
 
-  /** The TikTok orders listed by number go to the orders tab once; a failed lookup is tried again at the next poll. */
+  /** The TikTok orders listed by number go to the orders tab once; a failed lookup or write is tried again after a pause, and the reports group is told when the tries are used up. */
   private async writeTiktokOrders(entry: LiveOrders): Promise<void> {
-    if (entry.ordersWritten || !entry.orderIds?.length) return;
+    if (!needsOrdersWritten(entry, Date.now())) return;
     try {
       const listedOrders = await this.reports.listTiktokOrders(entry);
       await this.delivery.deliverOrders({ date: entry.date, listedOrders });
-      await this.intake.markOrdersWritten(entry);
       this.logger.log(`${listedOrders.length} TikTok orders of ${entry.date} added to the orders tab`);
     } catch (error) {
+      if (await this.intake.postponeTiktok({ entry, now: Date.now() })) return this.logger.warn(`TikTok orders of ${entry.date} postponed: ${describeError(error)}`);
       this.logger.error(`TikTok orders of ${entry.date} not added to the orders tab: ${describeError(error)}`);
+      await this.delivery.notifyTiktokFailure({ entry, reason: describeError(error) });
     }
+    await this.intake.markOrdersWritten(entry);
   }
 
   /** A day report that went out without the exchange or TikTok count (or with another one) is sent and written again with it. */

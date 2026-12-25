@@ -89,6 +89,7 @@ export class SheetsReportWriter {
   private async createGroup(request: { sheet: SheetRef; start: number; serial: number }): Promise<void> {
     const { sheet, start, serial } = request;
     const labels = GROUP_LABELS.map((label, index) => [index === 0 ? serial : '', label]);
+    await this.client.ensureRows({ sheetId: sheet.sheetId, lastRow: start - 1 + GROUP_LABELS.length });
     await this.client.writeValues({ range: `'${sheet.title}'!A${start}`, values: labels });
     await this.client.batchUpdate([
       { mergeCells: { range: gridRange(sheet.sheetId, { rowFrom: start - 1, rowTo: start - 1 + GROUP_LABELS.length, columnFrom: 0, columnTo: 1 }), mergeType: 'MERGE_ALL' } },

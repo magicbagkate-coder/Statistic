@@ -98,7 +98,18 @@ export class OrderIntakeService {
     return true;
   }
 
-  /** Notes that the TikTok orders of a message are on the orders tab, so the next poll does not look them up again. */
+  /** The same for a TikTok message whose orders were not written to the orders tab. */
+  async postponeTiktok(request: { entry: LiveOrders; now: number }): Promise<boolean> {
+    const { entry, now } = request;
+    const next = postponed({ item: entry, now });
+    if (!next) return false;
+    const state = await this.stateStore.load();
+    const isSame = (item: LiveOrders): boolean => item.date === entry.date && item.messageId === entry.messageId;
+    await this.stateStore.save({ ...state, tiktok: state.tiktok.map((item) => (isSame(item) ? next : item)) });
+    return true;
+  }
+
+  /** Notes that the TikTok orders of a message are on the orders tab (or that the tries are used up and the reports group was told), so the next poll does not look them up again. */
   async markOrdersWritten(entry: LiveOrders): Promise<void> {
     const state = await this.stateStore.load();
     const isSame = (item: LiveOrders): boolean => item.date === entry.date && item.messageId === entry.messageId;

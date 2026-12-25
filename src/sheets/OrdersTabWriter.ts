@@ -44,6 +44,7 @@ export class OrdersTabWriter {
     const separated = rows.length > 0 && rows.at(-1)?.[0] !== values[0][0];
     const rowFrom = HEADER_ROWS + rows.length + (separated ? 1 : 0);
     const range = `'${ORDERS_TAB_TITLE}'!A${HEADER_ROWS + rows.length + 1}`;
+    await this.client.ensureRows({ sheetId: sheet.sheetId, lastRow: rowFrom + values.length });
     await this.client.writeValues({ range, values: separated ? [EMPTY_ROW, ...values] : values });
     await this.client.batchUpdate(buildRowRequests({ sheetId: sheet.sheetId, rowFrom, rowTo: rowFrom + values.length }));
   }

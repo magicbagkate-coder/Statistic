@@ -38,19 +38,21 @@ describe('parseLiveOrders with order numbers', () => {
 });
 
 type Written = { range: string; values: (string | number)[][] };
-type Tab = { writer: OrdersTabWriter; written: Written[]; calls: string[] };
+type Tab = { writer: OrdersTabWriter; written: Written[]; calls: string[]; ensured: number[] };
 
 /** A fake table: `rows` are the rows already on the tab (date and order number), `created` says the tab is new. */
 function build(rows: (string | number)[][], created = false): Tab {
   const written: Written[] = [];
   const calls: string[] = [];
+  const ensured: number[] = [];
   const client = {
+    ensureRows: vi.fn((request: { lastRow: number }) => Promise.resolve(ensured.push(request.lastRow))),
     findOrAddSheet: vi.fn(() => Promise.resolve({ title: 'заказы', sheetId: 5, created })),
     writeValues: vi.fn((request: Written) => Promise.resolve(written.push(request))),
     batchUpdate: vi.fn((requests: unknown[]) => Promise.resolve(calls.push(`format ${requests.length}`))),
     readValues: vi.fn(() => Promise.resolve(rows)),
   } as unknown as OrdersSheetsClient;
-  return { writer: new OrdersTabWriter(client), written, calls };
+  return { writer: new OrdersTabWriter(client), written, calls, ensured };
 }
 
 const REPORT = { date: '2026-12-07', listedOrders: [{ id: 1, source: 'Инста 1' }, { id: 2, source: 'ФБ 2' }] };
@@ -60,6 +62,15 @@ describe('OrdersTabWriter', () => {
     const { writer, written } = build([[46363, 9]]);
     await writer.writeOrders(REPORT);
     expect(written).toEqual([{ range: "'заказы'!A3", values: [[46363, 1, 'Инста 1', '', ''], [46363, 2, 'ФБ 2', '', '']] }]);
+  });
+
+  it('makes sure the tab has a row for every order before writing, the empty separator row included', async () => {
+    const same = build([[46363, 9]]);
+    await same.writer.writeOrders(REPORT);
+    expect(same.ensured).toEqual([4]);
+    const next = build([[46363, 9]]);
+    await next.writer.writeOrders({ ...REPORT, date: '2026-12-08' });
+    expect(next.ensured).toEqual([5]);
   });
 
   it('writes the SMM that comes with an order, "Прямой эфир" for the live stream orders', async () => {

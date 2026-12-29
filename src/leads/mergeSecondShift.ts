@@ -19,6 +19,7 @@ export function mergeSecondShift(parts: { direct: LeadCounts; bothShifts: LeadCo
     facebook: direct.facebook,
     newBot: direct.newBot,
     awaitingPayment: direct.awaitingPayment,
+    awaitingChats: direct.awaitingChats,
     bySource,
   };
 }

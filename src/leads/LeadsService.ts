@@ -27,12 +27,14 @@ export class LeadsService {
     const shiftChats = chats.filter((chat) => this.isShiftChat(chat, managerNames));
     const leads = shiftChats.filter((chat) => LEAD_STATUSES.has(chat.status));
     const target = leads.filter((chat) => TARGET_STATUSES.has(chat.status));
+    const awaiting = leads.filter((chat) => chat.status === AWAITING_PAYMENT_STATUS);
     return {
       leads: leads.length,
       target: target.length,
       facebook: leads.filter((chat) => chat.status === FACEBOOK_STATUS).length,
       newBot: leads.filter((chat) => chat.status === NEW_BOT_STATUS).length,
-      awaitingPayment: leads.filter((chat) => chat.status === AWAITING_PAYMENT_STATUS).length,
+      awaitingPayment: awaiting.length,
+      awaitingChats: awaiting.map((chat) => ({ id: chat.id ?? '', manager: chat.assignedManagerName ?? undefined })),
       bySource: this.groupBySource(leads, target),
     };
   }

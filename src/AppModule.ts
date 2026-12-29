@@ -9,6 +9,7 @@ import { ReelJobs } from '@/jobs/ReelJobs';
 import { ReelLinksService } from '@/reels/ReelLinksService';
 import { IntakeJobs } from '@/jobs/IntakeJobs';
 import { ReminderJobs } from '@/jobs/ReminderJobs';
+import { ShiftNotices } from '@/jobs/ShiftNotices';
 import { SnapshotJobs } from '@/jobs/SnapshotJobs';
 import { LeadsService } from '@/leads/LeadsService';
 import { ShiftLeadsService } from '@/leads/ShiftLeadsService';
@@ -61,6 +62,7 @@ import { TelegramService } from '@/telegram/TelegramService';
     ReelJobs,
     IntakeJobs,
     DayRowJobs,
+    ShiftNotices,
     SnapshotJobs,
     ReminderJobs,
   ],

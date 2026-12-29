@@ -6,6 +6,7 @@ export type AppConfig = {
   ordersChatId: number;
   reportChatId: number;
   digestUserId: number;
+  salesHeadUserId: number;
   googleCredentialsPath: string;
   googleSpreadsheetId: string;
   googleOrdersSpreadsheetId: string;

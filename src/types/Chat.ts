@@ -1,4 +1,5 @@
 export type Chat = {
+  id?: string;
   status: string;
   initialSource: string;
   ownerId?: string;

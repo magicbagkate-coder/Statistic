@@ -57,7 +57,8 @@ describe('ScheduleService.findShiftManagers with an unknown name', () => {
       ),
     }));
     const { ScheduleService: Fresh } = await import('@/schedule/ScheduleService');
-    const schedule = new Fresh({ config: { scheduleSpreadsheetId: 'id' } } as never);
+    const sheets = { describeSpreadsheet: () => Promise.resolve({ title: 'график', sheets: ['ноябрь', 'managers'] }) };
+    const schedule = new Fresh({ config: { scheduleSpreadsheetId: 'id' } } as never, sheets as never);
     expect(await schedule.findShiftManagers({ date: '2026-11-07', shift: 1 })).toEqual({
       names: ['Эля Григорян'],
       problems: ['нет во вкладке managers: Новая'],

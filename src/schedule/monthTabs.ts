@@ -15,7 +15,16 @@ const MONTH_TABS: readonly string[] = [
   'декабрь',
 ];
 
-/** Returns the schedule tab name for a month number from 1 to 12. */
-export function monthTabName(month: number): string {
-  return MONTH_TABS[month - 1];
+/**
+ * Finds the schedule tab of the date (YYYY-MM-DD) among the tabs of the spreadsheet: "январь 2027" first, then plain "январь".
+ * A missing tab is an error: when asked for an unknown tab by name, Google silently returns the first one, with the schedule of another month.
+ */
+export function findMonthTab(request: { titles: string[]; date: string }): string {
+  const { titles, date } = request;
+  const month = MONTH_TABS[Number(date.slice(5, 7)) - 1];
+  const monthWithYear = `${month} ${date.slice(0, 4)}`;
+  const findTitle = (name: string): string | undefined => titles.find((title) => title.trim().replace(/\s+/g, ' ').toLowerCase() === name);
+  const found = findTitle(monthWithYear) ?? findTitle(month);
+  if (!found) throw new Error(`нет вкладки «${monthWithYear}»`);
+  return found;
 }

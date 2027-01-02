@@ -18,6 +18,7 @@ import { ReminderService } from '@/reminders/ReminderService';
 import { ReportDeliveryService } from '@/report/ReportDeliveryService';
 import { ReportService } from '@/report/ReportService';
 import { ScheduleService } from '@/schedule/ScheduleService';
+import { ScheduleSheetsClient } from '@/sheets/ScheduleSheetsClient';
 import { SheetsClient } from '@/sheets/SheetsClient';
 import { OrdersSheetsClient } from '@/sheets/OrdersSheetsClient';
 import { OrdersTabWriter } from '@/sheets/OrdersTabWriter';
@@ -52,6 +53,7 @@ import { TelegramService } from '@/telegram/TelegramService';
     ReportDeliveryService,
     ReminderService,
     SheetsClient,
+    ScheduleSheetsClient,
     OrdersSheetsClient,
     OrdersTabWriter,
     SheetsReportWriter,

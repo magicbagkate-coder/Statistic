@@ -8,16 +8,20 @@ import { capitalizeName } from '@/common/capitalizeName';
 import { AppConfigService } from '@/config/AppConfigService';
 import { classifyShiftCell } from '@/schedule/classifyShiftCell';
 import { fetchSheetRows } from '@/schedule/fetchSheetRows';
-import { MANAGERS_TAB, monthTabName } from '@/schedule/monthTabs';
+import { findMonthTab, MANAGERS_TAB } from '@/schedule/monthTabs';
 import { parseManagerNames } from '@/schedule/parseManagerNames';
 import { readShiftEntries } from '@/schedule/readShiftEntries';
+import { ScheduleSheetsClient } from '@/sheets/ScheduleSheetsClient';
 
 const SERVICE_MANAGER_NAME = /сервис|сервіс/i;
 const SENIOR_NAME = /старш/i;
 
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly appConfig: AppConfigService) {}
+  constructor(
+    private readonly appConfig: AppConfigService,
+    private readonly sheets: ScheduleSheetsClient,
+  ) {}
 
   /**
    * Returns the CRM names of managers working the shift on the date (YYYY-MM-DD), each name once. The service manager works apart from the shifts.
@@ -44,9 +48,10 @@ export class ScheduleService {
 
   /** The schedule entries of the shift on the date, without the service manager, who works apart from the shifts. */
   private async readScheduled(request: { date: string; shift: ShiftNumber }): Promise<ScheduleEntry[]> {
-    const month = Number(request.date.slice(5, 7));
     const day = Number(request.date.slice(8, 10));
-    const monthRows = await fetchSheetRows({ spreadsheetId: this.appConfig.config.scheduleSpreadsheetId, tab: monthTabName(month) });
+    const { sheets: titles } = await this.sheets.describeSpreadsheet();
+    const tab = findMonthTab({ titles, date: request.date });
+    const monthRows = await fetchSheetRows({ spreadsheetId: this.appConfig.config.scheduleSpreadsheetId, tab });
     return readShiftEntries(monthRows, day).filter((entry) => !SERVICE_MANAGER_NAME.test(entry.name) && classifyShiftCell(entry.cell).includes(request.shift));
   }
 }

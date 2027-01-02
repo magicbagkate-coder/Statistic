@@ -4,6 +4,7 @@ import { AppConfigService } from '@/config/AppConfigService';
 import { LeadsService } from '@/leads/LeadsService';
 import { ShiftLeadsService } from '@/leads/ShiftLeadsService';
 import { ScheduleService } from '@/schedule/ScheduleService';
+import { ScheduleSheetsClient } from '@/sheets/ScheduleSheetsClient';
 import { SheetsClient } from '@/sheets/SheetsClient';
 import { OrdersSheetsClient } from '@/sheets/OrdersSheetsClient';
 import { OrdersTabWriter } from '@/sheets/OrdersTabWriter';
@@ -26,6 +27,7 @@ import { ReportStore } from '@/storage/ReportStore';
     ShiftSnapshotService,
     DaySnapshotService,
     SheetsClient,
+    ScheduleSheetsClient,
     OrdersSheetsClient,
     OrdersTabWriter,
     SheetsReportWriter,
